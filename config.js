@@ -3,17 +3,26 @@
    **texto** = negrito    {idade}, {PesoAlvo}... = valor da resposta
    ===================================================================== */
 
-/* ---------- VÍDEOS ----------
-   Cole os dados do Vturb quando tiver os vídeos. Exemplo:
-     { vturb: { id: "ID_DO_PLAYER", script: "https://scripts.converteai.net/.../player.js" } }
-   Teste A/B: acrescente  elemento: "ab-ID_DO_TESTE"
-   Arquivo direto:  { mp4: "assets/video-1.mp4" }
-   Vazio ( {} ) mostra só um espaço reservado e libera o botão na hora. */
-var VIDEO_1 = {};
-var VIDEO_2 = {};
+/* ---------- VÍDEOS (Vturb) ---------- */
+var VTURB = "https://scripts.converteai.net/ff52cc10-b6e7-4ddc-b769-9b3cae9d32c4/ab-test/";
+var VIDEO_1 = { vturb: { elemento: "ab-6b3464a18f8b8c02fb9672a6", script: VTURB + "6b3464a18f8b8c02fb9672a6/player.js" } };
+var VIDEO_2 = { vturb: { elemento: "ab-6b34662b784cf445f9129783", script: VTURB + "6b34662b784cf445f9129783/player.js" } };
 
-/* Segundo do VÍDEO 1 em que aparece o botão "Continuar" (igual à referência: 325 = 5min25) */
-var LIBERA_CONTINUAR_EM = 325;
+/* Segundo da VSL 1 em que aparece o botão "Continuar".
+   A VSL 1 tem 305 segundos; aos 303 ele fala com a seta apontando para baixo. */
+var LIBERA_CONTINUAR_EM = 303;
+
+/* ---------- BOTÃO DE COMPRA, embaixo da VSL 2 ----------
+   "link" é o checkout de R$ 147 da Hotmart, o mesmo da antiga home.
+   As UTMs do anúncio vão junto automaticamente. */
+var OFERTA = {
+  link: "https://pay.hotmart.com/D104432536Q?off=j888zh7t&checkoutMode=10",
+  botao: "QUERO MEU TREINO PERSONALIZADO",
+  apareceEm: 135 /* 2min15, quando ele termina de falar o preço */
+};
+
+/* Fala do "Parabéns!" no Passo 11: false = em texto, true = no áudio 5 */
+var PARABENS_EM_AUDIO = false;
 
 var ALTURA = [
   { id: "cm",  rotulo: "cm",  min: 140, max: 210, passo: 1, padrao: 175, porBase: 1 },
@@ -24,14 +33,21 @@ var PESO = [
   { id: "lb", rotulo: "lb", min: 88, max: 397, passo: 1, padrao: 176, porBase: 2.20462 }
 ];
 
-/* O áudio 4 é o mesmo nos três caminhos do Passo 6 */
-var AUDIO_4 = {
-  audio: "assets/audio-04.mp3", segundos: 27.5, onda: "696552976554376553363456544464553367435342",
-  transcricao: "Irmão, essa é a proposta do Treino de 10 Minutos. Porque o segredo não é treinar 2 horas por dia como muita gente pensa. É destravar o que o seu corpo já nasceu programado pra ser: um homem forte com testosterona alta. E o grande segredo pra isso é a junção de 5 fatores que, quando combinados, fazem você evoluir 10 meses em apenas 1. Eu já vou te falar mais sobre esses 5 fatores, mas antes só me responde mais uma coisa..."
-};
+/* Explicação do Passo 7, igual nos três caminhos */
+var EXPLICACAO = [
+  "Essa é a proposta do Treino de 10 Minutos,",
+  "porque o segredo não é treinar 2h por dia, como muita gente pensa…",
+  "É destravar o que o seu corpo já nasceu programado pra ser:",
+  "**UM HOMEM FORTE E COM TESTOSTERONA ALTA.** 🍆",
+  "E o grande segredo pra isso é a **junção de 5 fatores**",
+  "que, quando combinados, fazem você evoluir 10 meses em apenas 1.",
+  "Eu já vou te falar mais sobre esses 5 fatores no vídeo.",
+  "Mas antes, só me responda mais 1 coisa…"
+];
 var JA_TREINOU = ["Beleza! Você vai ver na prática que o Treino de 10 Minutos é **MUITO superior** a qualquer outra coisa que já tenha tentado antes."];
 
 window.CHAT_CONFIG = {
+  chave: "t10_type_texto_v1", /* memória do lead; separada da versão com áudio */
   nome: "Mateus",
   iniciais: "M",
   avatar: "assets/mateus.jpg",
@@ -51,7 +67,7 @@ window.CHAT_CONFIG = {
     ["Plano", "Resultado", "Video2"]
   ],
 
-  /* Textos do Passo 5 que mudam conforme as respostas */
+  /* Textos do Passo 6 que mudam conforme as respostas */
   variaveis: {
     idade: { de: ["Idade"], textos: {
       "18-24": "de 18 a 24 anos", "25-34": "de 25 a 34 anos", "35-44": "de 35 a 44 anos",
@@ -93,22 +109,24 @@ window.CHAT_CONFIG = {
     { etapa: "Inicio",
       mensagens: [
         { texto: "Fala, irmão! Aqui é o Mateus, criador do **Treino de 10 Minutos**.", digitando: 900 },
-        { audio: "assets/audio-01.mp3", segundos: 13.0, onda: "598676768576666276674572644538783561858762",
-          transcricao: "Você quer receber um treino montado sob medida pra você? Se você passar no teste, só vai precisar de 10 minutos, 3x por semana pra ficar trincado. Sem academia e sem equipamento. Se sim, toque no botão abaixo." }
+        "Você quer receber um **treino montado sob medida** pra você?",
+        "Se você for aprovado, só vai precisar de **10 minutos, 3x por semana** pra ficar trincado (sem academia e sem equipamento)."
       ],
       opcoes: [{ id: "quero", label: "EU QUERO!" }] },
 
     /* PASSO 2 */
     { etapa: "Apresentacao",
       mensagens: [
-        { audio: "assets/audio-02.mp3", segundos: 19.4, espera: 4000, onda: "826463344335343444332466365732334942633432",
-          transcricao: "Beleza! Com o Treino de 10 Minutos você tem resultado em 30 dias, porque o estímulo do treino transforma sua gordura em combustível pra construir músculo denso. E ainda deixa sua testosterona nas alturas de forma 100% natural. Eu já vou falar mais sobre isso. Mas antes deixa eu te explicar como funciona..." },
-        { audio: "assets/audio-03.mp3", segundos: 21.1, continua: true, onda: "574354432945464156654654445625456445418643",
-          transcricao: "Eu estou buscando um perfil específico para montar o treino personalizado. Pra saber se você é qualificado, vou fazer algumas perguntas. Se você passar no teste, vou liberar de graça uma aula rápida mostrando como o Treino de 10 Minutos funciona na prática e como você vai receber o seu treino personalizado. Toque no botão pra começar seu teste." }
+        "Com o Treino de 10 Minutos, você tem **resultado em 30 dias**,",
+        "porque o estímulo do treino transforma sua gordura em combustível pra construir **músculo denso** 💪",
+        "e ainda deixa sua **testosterona nas alturas** de forma 100% natural (vou falar mais sobre isso).",
+        "Funciona assim: eu estou buscando um **perfil específico** para montar o treino personalizado. Pra saber se você é qualificado, vou fazer **algumas perguntas**.",
+        "Se você passar no teste, vou liberar **DE GRAÇA** uma **aula rápida** mostrando como o **TREINO DE 10 MINUTOS** funciona na prática",
+        "e como você vai receber seu **treino personalizado**. 🎯"
       ],
       opcoes: [{ id: "iniciar", label: "INICIAR MEU TESTE AGORA" }] },
 
-    /* PASSO 3 */
+    /* PASSOS 3, 4 e 5 */
     { etapa: "Idade",
       mensagens: ["**Pra começar: qual é a sua idade?**"],
       opcoes: [["18-24", "18 a 24 anos"], ["25-34", "25 a 34 anos"], ["35-44", "35 a 44 anos"], ["45-54", "45 a 54 anos"], ["55", "55 anos ou mais"]]
@@ -122,7 +140,7 @@ window.CHAT_CONFIG = {
         { id: "acima", label: "Acima do peso", resposta: ["Sem problema nenhum, irmão! Seu treino vem montado **pro seu nível**."] }
       ] },
 
-    /* PASSOS 4 e 5 */
+    /* PASSO 6 */
     { etapa: "Objetivo",
       mensagens: ["**E qual é o seu objetivo?**"],
       opcoes: [["gordura", "Perder gordura"], ["musculo", "Ganhar músculo"], ["ambos", "Perder gordura e ganhar músculo ao mesmo tempo"]]
@@ -135,23 +153,21 @@ window.CHAT_CONFIG = {
           "{desejo2}"
         ] }; }) },
     { etapa: "Tempo",
-      mensagens: ["**Você consegue dedicar 30 minutos por dia, 3x por semana, pra ter resultados como esse?** ⏱️"],
-      /* PASSO 6 */
+      mensagens: ["**Você consegue dedicar 10 minutos por dia, 3x por semana, pra ter resultados como esse?** ⏱️"],
+      /* PASSO 7 */
       opcoes: [
         { id: "certeza", label: "Com certeza!", resposta: [
-          "É isso, irmão! 🔥 Com essa atitude o resultado vem rápido.", AUDIO_4] },
+          "É isso, irmão! 🔥 Com essa atitude o resultado vem rápido."].concat(EXPLICACAO) },
         { id: "organizar", label: "Sim, consigo me organizar", resposta: [
-          "Boa! Organização já é metade do caminho. 💪", AUDIO_4,
-          "Mas antes, só me responda mais 1 coisa…"] },
+          "Boa! Organização já é metade do caminho. 💪"].concat(EXPLICACAO) },
         { id: "nao", label: "Não consigo", resposta: [
           "Entendo, às vezes a rotina é corrida mesmo. 😮‍💨",
           "Mas se você fizer o Treino de 10 Minutos no tempo que conseguir, mesmo que não seja completo,",
-          "já vai ver **bons resultados**, e isso vai te motivar ainda mais. 💪", AUDIO_4,
-          "Mas antes, só me responda mais 1 coisa…"] }
+          "já vai ver **bons resultados**, e isso vai te motivar ainda mais. 💪"].concat(EXPLICACAO) }
       ] },
     { etapa: "Nivel",
       mensagens: ["**Hoje, como tá o seu treino?**"],
-      /* PASSO 7 */
+      /* PASSO 8 */
       opcoes: [
         { id: "nunca", label: "Nunca treinei", resposta: [
           "Ótimo, você começa do jeito certo 💪",
@@ -192,15 +208,21 @@ window.CHAT_CONFIG = {
       ],
       segue: true },
     { etapa: "Resultado",
-      mensagens: [
-        { audio: "assets/audio-05.mp3", segundos: 27.9, onda: "937754464536577643466455355376534315186574",
-          transcricao: "Parabéns! Você passou no teste. Analisando suas respostas, seu biotipo responde exatamente ao estímulo do Treino de 10 Minutos: queima de gordura e ganho de densidade muscular acontecendo em paralelo, o combo que entrega um corpo seco, forte e que impõe presença por onde passa. 30 dias separam você de um corpo completamente diferente. A pergunta é simples: você tá pronto pra olhar no espelho e sentir orgulho do que vê?" }
+      mensagens: PARABENS_EM_AUDIO ? [{ audio: "assets/audio-05.mp3", segundos: 27.9, onda: "937754464536577643466455355376534315186574",
+          transcricao: "Parabéns! Você passou no teste. Analisando suas respostas, seu biotipo responde exatamente ao estímulo do Treino de 10 Minutos: queima de gordura e ganho de densidade muscular acontecendo em paralelo, o combo que entrega um corpo seco, forte e que impõe presença por onde passa. 30 dias separam você de um corpo completamente diferente. A pergunta é simples: você tá pronto pra olhar no espelho e sentir orgulho do que vê?" }] : [
+        "**Parabéns! Você passou no teste.**",
+        "Analisando suas respostas, seu biotipo responde exatamente ao estímulo do Treino de 10 Minutos:",
+        "queima de gordura e ganho de densidade muscular acontecendo em paralelo,",
+        "o combo que entrega um corpo **seco, forte** e que **impõe presença** por onde passa.",
+        "30 dias separam você de um corpo **completamente diferente**.",
+        "A pergunta é simples: **você tá pronto pra olhar no espelho e sentir orgulho do que vê?**"
       ],
       opcoes: [{ id: "sim", label: "SIM!" }] },
 
     /* PASSO 12 */
     { etapa: "Video2",
-      mensagens: ["Então assista ao vídeo abaixo para ter acesso ao seu **Treino de 10 Minutos Personalizado** ⤵️", { video: VIDEO_2, nome: "Vídeo 2" }] }
+      mensagens: ["Então assista ao vídeo abaixo para ter acesso ao seu **Treino de 10 Minutos Personalizado** ⤵️", { video: VIDEO_2, nome: "Vídeo 2" }],
+      oferta: OFERTA }
   ],
 
   /* ---------- QUANDO O LEAD VOLTA À PÁGINA ---------- */

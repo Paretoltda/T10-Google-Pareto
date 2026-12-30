@@ -18,7 +18,8 @@ const enviados = {};
 function evento(nome, dados) {
   try {
     (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: nome }, dados));
-    if (typeof window.fbq === "function") window.fbq("trackCustom", nome, dados);
+    // as respostas (peso, altura, físico) não vão para a Meta, que proíbe receber dados de saúde
+    if (typeof window.fbq === "function" && nome !== "QuizResposta") window.fbq("trackCustom", nome, dados);
   } catch (e) {}
 }
 function marcarEtapa(etapa, ordem) {
@@ -28,7 +29,7 @@ function marcarEtapa(etapa, ordem) {
 }
 
 /* ---------- memória do lead (localStorage + cookie) ---------- */
-const CHAVE = "t10_type_v1", ret = cfg.retorno && cfg.retorno.ligado ? cfg.retorno : null;
+const CHAVE = cfg.chave || "t10_type_v1", ret = cfg.retorno && cfg.retorno.ligado ? cfg.retorno : null;
 function apagarMarca() {
   try { localStorage.removeItem(CHAVE); } catch (e) {}
   try { document.cookie = CHAVE + "=; max-age=0; path=/"; } catch (e) {}
@@ -86,7 +87,6 @@ function pintarAvatar(el) {
 }
 document.querySelectorAll("[data-avatar]").forEach(pintarAvatar);
 document.querySelectorAll("[data-name]").forEach(el => { el.textContent = cfg.nome; });
-document.title = cfg.nome + " · Conversa";
 $("profile-button").setAttribute("aria-label", "Informações de " + cfg.nome);
 
 /* ---------- progresso, tempo e rolagem ---------- */
@@ -275,7 +275,6 @@ async function esperarAudio(a, limite, minha) {
 }
 
 /* ---------- vídeo ---------- */
-const scripts = {};
 let videoAtual = null;
 function mostrarVideo(m) {
   pararAudio();
@@ -285,13 +284,16 @@ function mostrarVideo(m) {
     p.id = id;
     cria("div", "vturb-player-placeholder", p).style.cssText = "width:100%;padding:" + (v.vturb.proporcao || 177.78) + "% 0 0;background:#000";
     corpo.append(p);
-    if (!scripts[v.vturb.script]) {
-      scripts[v.vturb.script] = true;
-      const s = document.createElement("script");
-      s.src = v.vturb.script; s.async = true;
-      document.head.append(s);
-    }
-    videoAtual = { tipo: "vturb", el: p };
+    const meu = videoAtual = { tipo: "vturb", el: p, nome: m.nome };
+    const s = document.createElement("script"); // recriado a cada vez para o player montar de novo ao recomeçar
+    s.src = v.vturb.script; s.async = true;
+    s.onerror = () => {
+      meu.falhou = true;
+      corpo.replaceChildren();
+      cria("div", "video-vazio", corpo).innerHTML = PLAY + "<b>" + esc(m.nome) + "</b><span>O vídeo não carregou aqui.</span>";
+      if (meu.libera) meu.libera();
+    };
+    document.head.append(s);
   } else if (v.mp4) {
     const el = cria("video", "", corpo);
     Object.assign(el, { src: v.mp4, controls: true, playsInline: true, preload: "metadata" });
@@ -311,14 +313,16 @@ function liberarComVideo(segundos, minha, mostrar) {
   const v = videoAtual;
   let feito = false;
   const libera = () => { if (feito || minha !== rodada) return; feito = true; mostrar(); };
-  if (TESTE || !segundos || v.tipo === "vazio") { setTimeout(libera, 900); return; }
+  v.libera = libera;
+  if (TESTE || !segundos || v.falhou || v.tipo === "vazio") { setTimeout(libera, 900); return; }
   if (v.tipo === "mp4") {
     v.el.addEventListener("timeupdate", () => { if (v.el.currentTime >= segundos) libera(); });
     v.el.addEventListener("ended", libera);
     v.el.addEventListener("error", libera);
     return;
   }
-  const sinal = cria("span", "libera-" + minha, lista);
+  const classe = "libera-" + v.nome.replace(/\W/g, "");
+  const sinal = cria("span", classe, lista);
   sinal.style.display = "none";
   new MutationObserver((_, obs) => { if (sinal.style.display !== "none") { obs.disconnect(); libera(); } })
     .observe(sinal, { attributes: true, attributeFilter: ["style", "class"] });
@@ -326,7 +330,9 @@ function liberarComVideo(segundos, minha, mostrar) {
   const armar = () => {
     if (pronto) return;
     pronto = true;
-    try { v.el.displayHiddenElements(segundos, [".libera-" + minha], { persist: true }); }
+    const mp4 = v.el.querySelector("video") || (v.el.shadowRoot && v.el.shadowRoot.querySelector("video"));
+    if (mp4) mp4.addEventListener("ended", () => { if (!mp4.muted) libera(); }); // garantia: vídeo acabou, botão aparece
+    try { v.el.displayHiddenElements(segundos, ["." + classe], { persist: true }); }
     catch (e) { setTimeout(libera, segundos * 1000); }
   };
   if (typeof v.el.displayHiddenElements === "function") armar();
@@ -504,6 +510,28 @@ function mostrarRegua(etapa) {
   rolar();
 }
 
+/* ---------- botão de compra ---------- */
+function mostrarOferta(o, minha) {
+  liberarComVideo(o.apareceEm, minha, () => {
+    escolhas.replaceChildren();
+    const a = cria("a", "choice", escolhas, o.botao);
+    let href = "";
+    try {
+      const u = new URL(o.link); // leva UTMs, fbclid etc. do anúncio para o checkout
+      query.forEach((v, k) => { if (k !== "teste" && k !== "reset" && !u.searchParams.has(k)) u.searchParams.set(k, v); });
+      href = u.href;
+    } catch (e) {}
+    a.href = href || "#";
+    a.addEventListener("click", e => {
+      evento("QuizCheckout", {});
+      if (href) return;
+      e.preventDefault();
+      a.textContent = "Falta colar o link do checkout no config.js";
+    });
+    rolar();
+  });
+}
+
 /* ---------- etapas ---------- */
 async function tocarEtapa(minha) {
   const etapa = roteiro[indice];
@@ -518,7 +546,7 @@ async function tocarEtapa(minha) {
     else mostrarOpcoes(etapa);
   } else if (etapa.entrada) mostrarRegua(etapa);
   else if (etapa.segue) await avancar();
-  else if (ultima) gravarMarca(etapa.etapa, true);
+  else if (ultima) { gravarMarca(etapa.etapa, true); if (etapa.oferta) mostrarOferta(etapa.oferta, minha); }
 }
 async function tocarRetorno(minha) {
   const r = marca.fim ? ret.concluiu : ret.parou;
@@ -538,7 +566,7 @@ async function tocarRetorno(minha) {
     seguir = true;
     balao("sent", r.botao);
     if (marca.fim) {
-      if (await enviar(r.depois, minha)) { marcarEtapa("RetornoVideo", 91); gravarMarca(marca.etapa, true); }
+      if (await enviar(r.depois, minha)) { marcarEtapa("RetornoVideo", 91); gravarMarca(marca.etapa, true); const o = roteiro[roteiro.length - 1].oferta; if (o) mostrarOferta(o, minha); }
     } else {
       indice = Math.max(0, roteiro.findIndex(e => e.etapa === marca.etapa));
       await tocarEtapa(minha);
