@@ -87,7 +87,6 @@ function pintarAvatar(el) {
 }
 document.querySelectorAll("[data-avatar]").forEach(pintarAvatar);
 document.querySelectorAll("[data-name]").forEach(el => { el.textContent = cfg.nome; });
-document.title = cfg.nome + " · Conversa";
 $("profile-button").setAttribute("aria-label", "Informações de " + cfg.nome);
 
 /* ---------- progresso, tempo e rolagem ---------- */
@@ -285,6 +284,18 @@ function mostrarVideo(m) {
     p.id = id;
     cria("div", "vturb-player-placeholder", p).style.cssText = "width:100%;padding:" + (v.vturb.proporcao || 177.78) + "% 0 0;background:#000";
     corpo.append(p);
+    /* a Utmify só cuida do primeiro player da página; aqui as UTMs entram no botão de compra de qualquer um */
+    p.addEventListener("player:ready", () => {
+      if (typeof p.injectUrlUpdater !== "function") return;
+      p.injectUrlUpdater(link => {
+        const u = new URL(link, location.href);
+        (window.utmParams || query).forEach((v, k) => { if (v && k !== "teste" && k !== "reset") u.searchParams.set(k, v); });
+        return u.toString();
+      });
+    });
+    /* quando o botão aparece embaixo do vídeo, desce a tela para ele ficar visível */
+    let altura = 0;
+    new ResizeObserver(() => { const h = p.offsetHeight; if (h > altura + 20) rolar(); altura = h; }).observe(p);
     const meu = videoAtual = { tipo: "vturb", el: p, nome: m.nome };
     const s = document.createElement("script"); // recriado a cada vez para o player montar de novo ao recomeçar
     s.src = v.vturb.script; s.async = true;
@@ -511,28 +522,6 @@ function mostrarRegua(etapa) {
   rolar();
 }
 
-/* ---------- botão de compra ---------- */
-function mostrarOferta(o, minha) {
-  liberarComVideo(o.apareceEm, minha, () => {
-    escolhas.replaceChildren();
-    const a = cria("a", "choice", escolhas, o.botao);
-    let href = "";
-    try {
-      const u = new URL(o.link); // leva UTMs, fbclid etc. do anúncio para o checkout
-      query.forEach((v, k) => { if (k !== "teste" && k !== "reset" && !u.searchParams.has(k)) u.searchParams.set(k, v); });
-      href = u.href;
-    } catch (e) {}
-    a.href = href || "#";
-    a.addEventListener("click", e => {
-      evento("QuizCheckout", {});
-      if (href) return;
-      e.preventDefault();
-      a.textContent = "Falta colar o link do checkout no config.js";
-    });
-    rolar();
-  });
-}
-
 /* ---------- etapas ---------- */
 async function tocarEtapa(minha) {
   const etapa = roteiro[indice];
@@ -547,7 +536,7 @@ async function tocarEtapa(minha) {
     else mostrarOpcoes(etapa);
   } else if (etapa.entrada) mostrarRegua(etapa);
   else if (etapa.segue) await avancar();
-  else if (ultima) { gravarMarca(etapa.etapa, true); if (etapa.oferta) mostrarOferta(etapa.oferta, minha); }
+  else if (ultima) gravarMarca(etapa.etapa, true);
 }
 async function tocarRetorno(minha) {
   const r = marca.fim ? ret.concluiu : ret.parou;
@@ -567,7 +556,7 @@ async function tocarRetorno(minha) {
     seguir = true;
     balao("sent", r.botao);
     if (marca.fim) {
-      if (await enviar(r.depois, minha)) { marcarEtapa("RetornoVideo", 91); gravarMarca(marca.etapa, true); const o = roteiro[roteiro.length - 1].oferta; if (o) mostrarOferta(o, minha); }
+      if (await enviar(r.depois, minha)) { marcarEtapa("RetornoVideo", 91); gravarMarca(marca.etapa, true); }
     } else {
       indice = Math.max(0, roteiro.findIndex(e => e.etapa === marca.etapa));
       await tocarEtapa(minha);

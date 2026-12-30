@@ -12,13 +12,7 @@ var VIDEO_2 = { vturb: { elemento: "ab-6b34662b784cf445f9129783", script: VTURB 
    A VSL 1 tem 305 segundos; aos 303 ele fala com a seta apontando para baixo. */
 var LIBERA_CONTINUAR_EM = 303;
 
-/* ---------- BOTÃO DE COMPRA, embaixo da VSL 2 ----------
-   COLE O LINK DO CHECKOUT em "link". As UTMs do anúncio vão junto automaticamente. */
-var OFERTA = {
-  link: "",
-  botao: "QUERO MEU TREINO PERSONALIZADO",
-  apareceEm: 135 /* 2min15, quando ele termina de falar o preço */
-};
+/* O botão de compra da VSL 2 é o da própria Vturb (configurado no painel deles). */
 
 /* Fala do "Parabéns!" no Passo 11: false = em texto, true = no áudio 5 */
 var PARABENS_EM_AUDIO = false;
@@ -220,8 +214,7 @@ window.CHAT_CONFIG = {
 
     /* PASSO 12 */
     { etapa: "Video2",
-      mensagens: ["Então assista ao vídeo abaixo para ter acesso ao seu **Treino de 10 Minutos Personalizado** ⤵️", { video: VIDEO_2, nome: "Vídeo 2" }],
-      oferta: OFERTA }
+      mensagens: ["Então assista ao vídeo abaixo para ter acesso ao seu **Treino de 10 Minutos Personalizado** ⤵️", { video: VIDEO_2, nome: "Vídeo 2" }] }
   ],
 
   /* ---------- QUANDO O LEAD VOLTA À PÁGINA ---------- */

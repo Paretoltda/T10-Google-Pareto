@@ -95,7 +95,9 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
 
 /* ---------- vídeo ---------- */
 .video-message{width:340px;padding:6px;line-height:0}
-.video-message video,.video-vazio,vturb-smartplayer{display:block;width:100%;border-radius:12px;overflow:hidden;background:#000}
+/* o botão da Vturb nasce dentro deste elemento: sem fundo e sem corte */
+.video-message vturb-smartplayer{display:block;width:100%}
+.video-message video,.video-vazio{display:block;width:100%;border-radius:12px;overflow:hidden;background:#000}
 .video-message video{aspect-ratio:9/16;object-fit:contain}
 .video-vazio{display:grid;place-content:center;justify-items:center;gap:14px;aspect-ratio:9/16;padding:24px;background:radial-gradient(circle at 50% 38%,#343944,#14161b 68%);color:#fff;font-size:15px;line-height:1.4;text-align:center}
 .video-vazio svg{width:72px;height:72px;padding:20px;border-radius:50%;background:var(--accent);color:var(--ink)}
@@ -156,3 +158,5 @@ svg{display:block;width:24px;height:24px;fill:currentColor}
   .video-message{padding:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
+.chat-dialog .legal{margin:18px 0 0;font-size:13px;line-height:1.7}
+.legal a{color:inherit}
